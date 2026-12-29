@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto-Stamp PDF Tunai (3,5 cm)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-6xl mx-auto p-4 md:p-6 space-y-5">
+    <!-- Header -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl bg-rose-600 text-white font-bold flex items-center justify-center text-sm shadow">
+          3,5 cm
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900">Auto-Stamp PDF Tunai (3,5 cm)</h1>
+          <p class="text-xs text-slate-500">100% lokal di browser • Grouping per No Order • Stamp halaman terakhir dokumen</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="statusBadge" class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+          Menunggu PDF
+        </span>
+        <button id="downloadBtn" type="button" disabled
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition">
+          Download PDF Hasil Stamp
+        </button>
+      </div>
+    </header>
+
+    <!-- Grid Utama -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Kolom Kiri -->
+      <div class="space-y-5">
+        <!-- 1. Upload PDF -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
+          <h2 class="font-semibold text-sm text-slate-900">1. Upload File PDF</h2>
+          <label id="pdfDropzone" for="pdfInput"
+            class="block border-2 border-dashed border-slate-300 hover:border-rose-400 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50/60">
+            <div class="text-sm font-medium text-slate-700">Klik atau drag &amp; drop PDF di sini</div>
+            <div class="text-xs text-slate-400 mt-1">Surat Jalan half-letter (multi-page per No Order)</div>
+          </label>
+          <input id="pdfInput" type="file" accept="application/pdf,.pdf" class="sr-only" />
+          <div id="pdfInfo" class="text-xs text-slate-500">Belum ada file PDF dimuat.</div>
+        </section>
+
+        <!-- 2. Gambar Stempel -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-semibold text-sm text-slate-900">2. Gambar Stempel (PNG/JPG)</h2>
+            <div class="flex items-center gap-2">
+              <button id="resetStampBtn" type="button" class="text-xs text-rose-600 hover:underline">Pakai Default</button>
+              <button id="clearSavedStampBtn" type="button" class="text-xs text-slate-500 hover:underline">Hapus Tersimpan</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="w-16 h-16 rounded-xl border border-slate-200 bg-[repeating-conic-gradient(#e2e8f0_0%_25%,transparent_0%_50%)] bg-[length:12px_12px] flex items-center justify-center overflow-hidden shrink-0">
+              <img id="stampPreviewImg" alt="Preview Stempel" class="w-full h-full object-contain" />
+            </div>
+            <div class="space-y-1.5">
+              <label for="stampInput"
+                class="inline-block px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+                Upload PNG / JPG
+              </label>
+              <input id="stampInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" class="sr-only" />
+              <p id="stampSaveStatus" class="text-[11px] text-slate-400">Otomatis tersimpan di browser untuk upload berikutnya.</p>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input id="removeBgCheckbox" type="checkbox" checked class="rounded text-rose-600" />
+            Hapus background putih/abu otomatis
+          </label>
+
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input id="forceSquareCheckbox" type="checkbox" checked class="rounded text-rose-600" />
+            Paksa rasio 1:1 (anti lonjong)
+          </label>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs text-slate-600">
+              <span>Chroma Threshold</span>
+              <span id="thresholdVal">215</span>
+            </div>
+            <input id="thresholdSlider" type="range" min="150" max="250" value="215" class="w-full accent-rose-600" />
+          </div>
+
+          <!-- Rotasi Stempel -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between text-xs text-slate-600">
+              <span class="font-medium">Rotasi Stempel</span>
+              <div class="flex items-center gap-1">
+                <input id="rotateInput" type="number" min="-180" max="180" step="1" value="0"
+                  class="w-16 px-1.5 py-0.5 text-right border border-slate-300 rounded text-xs" />
+                <span>°</span>
+              </div>
+            </div>
+            <input id="rotateSlider" type="range" min="-180" max="180" step="1" value="0" class="w-full accent-rose-600" />
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-rot="-15" class="rotBtn px-2 py-1 rounded border text-xs hover:bg-rose-50">-15°</button>
+              <button type="button" data-rot="-5" class="rotBtn px-2 py-1 rounded border text-xs hover:bg-rose-50">-5°</button>
+              <button type="button" data-rot="0" class="rotBtn px-2 py-1 rounded border text-xs hover:bg-rose-50">0°</button>
+              <button type="button" data-rot="5" class="rotBtn px-2 py-1 rounded border text-xs hover:bg-rose-50">+5°</button>
+              <button type="button" data-rot="15" class="rotBtn px-2 py-1 rounded border text-xs hover:bg-rose-50">+15°</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Aturan & Menu Posisi -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
+          <h2 class="font-semibold text-sm text-slate-900">3. Aturan &amp; Menu Posisi (pt)</h2>
+
+          <div class="space-y-2">
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="lastPageOnlyCheckbox" type="checkbox" checked class="rounded text-rose-600" />
+              Hanya stamp halaman terakhir per No Order
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="autoAnchorCheckbox" type="checkbox" class="rounded text-rose-600" />
+              Auto-anchor ke NILAI FAKTUR
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="forceStampCheckbox" type="checkbox" class="rounded text-rose-600" />
+              Mode Test / Force Stamp (abaikan filter Tunai)
+            </label>
+          </div>
+
+          <div class="space-y-1.5 pt-2 border-t border-slate-100">
+            <div class="text-[11px] font-medium text-slate-500">Preset Posisi Cepat</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-preset="285,95"
+                class="presetBtn px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-rose-50 hover:border-rose-300">
+                Nilai Faktur (Default)
+              </button>
+              <button type="button" data-preset="285,75"
+                class="presetBtn px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-rose-50 hover:border-rose-300">
+                Agak Bawah
+              </button>
+              <button type="button" data-preset="360,85"
+                class="presetBtn px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-rose-50 hover:border-rose-300">
+                Kanan Bawah
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-medium text-slate-600">Geser Posisi</span>
+              <div class="flex items-center gap-1 text-[11px]">
+                <span class="text-slate-400">Step:</span>
+                <select id="stepSelect" class="border border-slate-300 rounded px-1.5 py-0.5 bg-white text-slate-700">
+                  <option value="1">1 pt</option>
+                  <option value="5" selected>5 pt</option>
+                  <option value="10">10 pt</option>
+                  <option value="20">20 pt</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 w-36 mx-auto">
+              <div></div>
+              <button id="moveUpBtn" type="button" class="h-9 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 font-bold text-sm shadow-sm">↑</button>
+              <div></div>
+              <button id="moveLeftBtn" type="button" class="h-9 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 font-bold text-sm shadow-sm">←</button>
+              <button id="resetPosBtn" type="button" class="h-9 rounded-lg bg-slate-200 hover:bg-slate-300 text-[10px] font-semibold text-slate-700">RST</button>
+              <button id="moveRightBtn" type="button" class="h-9 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 font-bold text-sm shadow-sm">→</button>
+              <div></div>
+              <button id="moveDownBtn" type="button" class="h-9 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 font-bold text-sm shadow-sm">↓</button>
+              <div></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-1">Posisi X (pt)</label>
+              <input id="posXInput" type="number" value="285" step="1" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-1">Posisi Y dari bawah (pt)</label>
+              <input id="posYInput" type="number" value="95" step="1" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Diameter Stempel (cm)</label>
+            <input id="sizeCmInput" type="number" value="3.5" step="0.1" min="1" max="10" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </section>
+      </div>
+
+      <!-- Kolom Kanan -->
+      <div class="lg:col-span-2 space-y-5">
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold text-sm text-slate-900">Preview Halaman &amp; Titik Stempel</h2>
+            <div class="flex items-center gap-2">
+              <button id="prevPageBtn" type="button" class="px-3 py-1 rounded-lg border text-xs hover:bg-slate-50">Prev</button>
+              <span id="pageIndicator" class="text-xs font-medium text-slate-600">0 / 0</span>
+              <button id="nextPageBtn" type="button" class="px-3 py-1 rounded-lg border text-xs hover:bg-slate-50">Next</button>
+            </div>
+          </div>
+
+          <div class="border border-slate-200 rounded-xl bg-slate-100 overflow-auto max-h-[540px] p-3">
+            <canvas id="previewCanvas" class="block max-w-full mx-auto bg-white shadow cursor-crosshair"></canvas>
+          </div>
+        </section>
+
+        <!-- Ringkasan: Page | No Order | Kepada Yth | Salesman | STATUS + Search -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-semibold text-sm text-slate-900">Ringkasan Dokumen</h2>
+              <p class="text-[11px] text-slate-400">Klik baris untuk preview • Klik STATUS (STAMP/SKIP) untuk override manual</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="searchInput" type="text" placeholder="Cari Page, No Order, Kepada Yth, Salesman, STATUS..."
+                class="w-64 max-w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-rose-500" />
+              <button id="clearSearchBtn" type="button" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg hover:bg-slate-50">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2 pr-3">Page</th>
+                  <th class="py-2 pr-3">No Order</th>
+                  <th class="py-2 pr-3">Kepada Yth</th>
+                  <th class="py-2 pr-3">Salesman</th>
+                  <th class="py-2 pr-3">STATUS</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTbody" class="divide-y divide-slate-100">
+                <tr>
+                  <td colspan="5" class="py-4 text-center text-slate-400">Belum ada data dokumen.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const PT_PER_CM = 72 / 2.54;
+    const STORAGE_STAMP_KEY = "auto_stamp_tunai_saved_stamp_v1";
+    const STORAGE_SETTINGS_KEY = "auto_stamp_tunai_saved_settings_v1";
+
+    const state = {
+      pdfBytes: null,
+      pdfDocJs: null,
+      pages: [],
+      currentPage: 0,
+      rawStampSource: null,
+      stampDataUrl: null,
+      stampPngBytes: null,
+      stampAspect: 1,
+      scale: 1.25
+    };
+
+    const els = {
+      pdfInput: document.getElementById("pdfInput"),
+      pdfDropzone: document.getElementById("pdfDropzone"),
+      pdfInfo: document.getElementById("pdfInfo"),
+      stampInput: document.getElementById("stampInput"),
+      resetStampBtn: document.getElementById("resetStampBtn"),
+      clearSavedStampBtn: document.getElementById("clearSavedStampBtn"),
+      stampSaveStatus: document.getElementById("stampSaveStatus"),
+      stampPreviewImg: document.getElementById("stampPreviewImg"),
+      removeBgCheckbox: document.getElementById("removeBgCheckbox"),
+      forceSquareCheckbox: document.getElementById("forceSquareCheckbox"),
+      thresholdSlider: document.getElementById("thresholdSlider"),
+      thresholdVal: document.getElementById("thresholdVal"),
+      rotateSlider: document.getElementById("rotateSlider"),
+      rotateInput: document.getElementById("rotateInput"),
+      lastPageOnlyCheckbox: document.getElementById("lastPageOnlyCheckbox"),
+      autoAnchorCheckbox: document.getElementById("autoAnchorCheckbox"),
+      forceStampCheckbox: document.getElementById("forceStampCheckbox"),
+      stepSelect: document.getElementById("stepSelect"),
+      moveUpBtn: document.getElementById("moveUpBtn"),
+      moveDownBtn: document.getElementById("moveDownBtn"),
+      moveLeftBtn: document.getElementById("moveLeftBtn"),
+      moveRightBtn: document.getElementById("moveRightBtn"),
+      resetPosBtn: document.getElementById("resetPosBtn"),
+      posXInput: document.getElementById("posXInput"),
+      posYInput: document.getElementById("posYInput"),
+      sizeCmInput: document.getElementById("sizeCmInput"),
+      prevPageBtn: document.getElementById("prevPageBtn"),
+      nextPageBtn: document.getElementById("nextPageBtn"),
+      pageIndicator: document.getElementById("pageIndicator"),
+      previewCanvas: document.getElementById("previewCanvas"),
+      searchInput: document.getElementById("searchInput"),
+      clearSearchBtn: document.getElementById("clearSearchBtn"),
+      summaryTbody: document.getElementById("summaryTbody"),
+      statusBadge: document.getElementById("statusBadge"),
+      downloadBtn: document.getElementById("downloadBtn")
+    };
+
+    function createDefaultStampDataUrl() {
+      const c = document.createElement("canvas");
+      c.width = 400;
+      c.height = 400;
+      const ctx = c.getContext("2d");
+      ctx.strokeStyle = "#be123c";
+      ctx.fillStyle = "#be123c";
+      ctx.lineWidth = 14;
+
+      ctx.beginPath();
+      ctx.arc(200, 200, 178, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(200, 200, 158, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(45, 162);
+      ctx.lineTo(355, 162);
+      ctx.moveTo(45, 238);
+      ctx.lineTo(355, 238);
+      ctx.stroke();
+
+      ctx.font = "bold 56px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("TUNAI", 200, 202);
+
+      ctx.font = "bold 22px Arial, sans-serif";
+      ctx.fillText("PT. TIGARAKSA SATRIA", 200, 118);
+      ctx.fillText("YOGYAKARTA", 200, 286);
+      return c.toDataURL("image/png");
+    }
+
+    function saveSettingsToStorage() {
+      try {
+        const payload = {
+          removeBg: els.removeBgCheckbox.checked,
+          forceSquare: els.forceSquareCheckbox.checked,
+          threshold: Number(els.thresholdSlider.value) || 215,
+          rotate: Number(els.rotateInput.value) || 0,
+          lastPageOnly: els.lastPageOnlyCheckbox.checked,
+          autoAnchor: els.autoAnchorCheckbox.checked,
+          posX: Number(els.posXInput.value) || 285,
+          posY: Number(els.posYInput.value) || 95,
+          sizeCm: Number(els.sizeCmInput.value) || 3.5
+        };
+        localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    function loadSettingsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (typeof s.removeBg === "boolean") els.removeBgCheckbox.checked = s.removeBg;
+        if (typeof s.forceSquare === "boolean") els.forceSquareCheckbox.checked = s.forceSquare;
+        if (typeof s.threshold === "number") {
+          els.thresholdSlider.value = s.threshold;
+          els.thresholdVal.textContent = s.threshold;
+        }
+        if (typeof s.rotate === "number") {
+          els.rotateSlider.value = s.rotate;
+          els.rotateInput.value = s.rotate;
+        }
+        if (typeof s.lastPageOnly === "boolean") els.lastPageOnlyCheckbox.checked = s.lastPageOnly;
+        if (typeof s.autoAnchor === "boolean") els.autoAnchorCheckbox.checked = s.autoAnchor;
+        if (typeof s.posX === "number") els.posXInput.value = s.posX;
+        if (typeof s.posY === "number") els.posYInput.value = s.posY;
+        if (typeof s.sizeCm === "number") els.sizeCmInput.value = s.sizeCm;
+      } catch (_) {}
+    }
+
+    async function processStampImage(srcDataUrl, { persist = false } = {}) {
+      state.rawStampSource = srcDataUrl;
+      const img = new Image();
+      await new Promise((res, rej) => {
+        img.onload = res;
+        img.onerror = rej;
+        img.src = srcDataUrl;
+      });
+
+      const nw = img.naturalWidth || 400;
+      const nh = img.naturalHeight || 400;
+      state.stampAspect = nh / nw;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = nw;
+      canvas.height = nh;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, nw, nh);
+
+      if (els.removeBgCheckbox.checked) {
+        const threshold = Number(els.thresholdSlider.value) || 215;
+        const imgData = ctx.getImageData(0, 0, nw, nh);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i] >= threshold && d[i + 1] >= threshold && d[i + 2] >= threshold) {
+            d[i + 3] = 0;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      const outUrl = canvas.toDataURL("image/png");
+      state.stampDataUrl = outUrl;
+      els.stampPreviewImg.src = outUrl;
+
+      const base64 = outUrl.split(",")[1];
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      state.stampPngBytes = bytes;
+
+      if (persist) {
+        try {
+          localStorage.setItem(STORAGE_STAMP_KEY, srcDataUrl);
+          els.stampSaveStatus.textContent = "Stempel tersimpan otomatis untuk upload berikutnya.";
+        } catch (_) {
+          els.stampSaveStatus.textContent = "Stempel aktif (ukuran terlalu besar untuk localStorage).";
+        }
+      }
+    }
+
+    function parsePageMeta(text, textItems = []) {
+      const orderMatch = text.match(/No\s*Order\s*[:\s]*([A-Z0-9_-]+)/i);
+      const orderNo = orderMatch ? orderMatch[1].trim() : "-";
+
+      const customerMatch = text.match(/Kepada\s*Yth\.?\s*[:\s]*([^\n\r]+?)(?=\s*(?:Page\s*\d|JL\.|Telp\.|NPWP\.|No\s*Shipment|$))/i);
+      const customer = customerMatch ? customerMatch[1].trim() : "-";
+
+      const salesmanMatch = text.match(/Salesman\s*[:\s]*([^\n\r]+?)(?=\s*(?:No\s*Shipment|Tanggal\s*Order|Tipe\s*Pembayaran|PCODE|$))/i);
+      const salesman = salesmanMatch ? salesmanMatch[1].trim() : "-";
+
+      const payMatch = text.match(/Tipe\s*Pembayaran\s*[:\s]*([^\n\r]+)/i);
+      const paymentType = payMatch ? payMatch[1].trim() : "-";
+      const isTunai = /\btunai\b/i.test(paymentType) || /\btipe\s*pembayaran[^\n]*tunai/i.test(text);
+
+      const hasTotalMarker = /NILAI\s*FAKTUR|TERBILANG|MENGETAHUI/i.test(text);
+
+      let anchorPos = null;
+      if (Array.isArray(textItems)) {
+        const hit = textItems.find((it) => /NILAI\s*FAKTUR/i.test(it.str || ""));
+        if (hit && Array.isArray(hit.transform)) {
+          anchorPos = { x: hit.transform[4], y: hit.transform[5] };
+        }
+      }
+
+      return { orderNo, customer, salesman, paymentType, isTunai, hasTotalMarker, anchorPos };
+    }
+
+    function getStampRectForPage(meta, pageHeightPt) {
+      const widthPt = (Number(els.sizeCmInput.value) || 3.5) * PT_PER_CM;
+      const heightPt = els.forceSquareCheckbox.checked ? widthPt : widthPt * state.stampAspect;
+
+      let x = Number(els.posXInput.value) || 0;
+      let y = Number(els.posYInput.value) || 0;
+
+      if (els.autoAnchorCheckbox.checked && meta?.anchorPos) {
+        x = Math.max(0, Math.round(meta.anchorPos.x + 25));
+        y = Math.max(0, Math.round(meta.anchorPos.y - heightPt * 0.58));
+      }
+
+      return { x, y, width: widthPt, height: heightPt, pageHeightPt };
+    }
+
+    function nudgePosition(dx, dy) {
+      els.autoAnchorCheckbox.checked = false;
+      els.posXInput.value = Math.max(0, Math.round((Number(els.posXInput.value) || 0) + dx));
+      els.posYInput.value = Math.max(0, Math.round((Number(els.posYInput.value) || 0) + dy));
+      saveSettingsToStorage();
+      renderCurrentPreview();
+    }
+
+    function recomputeGroupingAndTargets() {
+      if (!state.pages.length) return;
+
+      const groups = [];
+      let currentGroup = null;
+
+      for (const p of state.pages) {
+        const key = p.orderNo !== "-" ? p.orderNo : `__page_${p.index}`;
+        if (!currentGroup || currentGroup.key !== key) {
+          currentGroup = { key, items: [] };
+          groups.push(currentGroup);
+        }
+        currentGroup.items.push(p);
+      }
+
+      const lastPageOnly = els.lastPageOnlyCheckbox.checked;
+      const forceStamp = els.forceStampCheckbox.checked;
+
+      for (const p of state.pages) {
+        p.isLastInOrder = false;
+        p.willStamp = false;
+      }
+
+      for (const g of groups) {
+        const groupIsTunai = g.items.some((x) => x.isTunai);
+        const markerCandidates = g.items.filter((x) => x.hasTotalMarker);
+        const targetPage = markerCandidates.length
+          ? markerCandidates[markerCandidates.length - 1]
+          : g.items[g.items.length - 1];
+
+        targetPage.isLastInOrder = true;
+
+        for (const p of g.items) {
+          const autoWillStamp = (forceStamp || groupIsTunai) && (!lastPageOnly || p.isLastInOrder);
+          p.willStamp = p.manualOverride !== null ? p.manualOverride : autoWillStamp;
+        }
+      }
+
+      renderSummaryTable();
+      updateStatusBadge();
+      renderCurrentPreview();
+    }
+
+    window.togglePageStamp = (ev, idx) => {
+      ev.stopPropagation();
+      const p = state.pages[idx];
+      if (!p) return;
+      p.manualOverride = !p.willStamp;
+      p.willStamp = p.manualOverride;
+      renderSummaryTable();
+      updateStatusBadge();
+      if (state.currentPage === idx) renderCurrentPreview();
+    };
+
+    function updateStatusBadge() {
+      const total = state.pages.length;
+      const stamped = state.pages.filter((p) => p.willStamp).length;
+      if (!total) {
+        els.statusBadge.textContent = "Menunggu PDF";
+        els.downloadBtn.disabled = true;
+        return;
+      }
+      els.statusBadge.textContent = `Siap (${total} Hal • ${stamped} Stamp)`;
+      els.downloadBtn.disabled = stamped === 0 || !state.stampPngBytes;
+    }
+
+    function renderSummaryTable() {
+      if (!state.pages.length) {
+        els.summaryTbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada data dokumen.</td></tr>`;
+        return;
+      }
+
+      const q = (els.searchInput.value || "").trim().toLowerCase();
+      const filtered = state.pages.filter((p) => {
+        if (!q) return true;
+        const pageStr = String(p.index + 1);
+        const statusStr = p.willStamp ? "stamp" : "skip";
+        return (
+          pageStr.includes(q) ||
+          p.orderNo.toLowerCase().includes(q) ||
+          p.customer.toLowerCase().includes(q) ||
+          p.salesman.toLowerCase().includes(q) ||
+          statusStr.includes(q)
+        );
+      });
+
+      if (!filtered.length) {
+        els.summaryTbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Tidak ada data yang cocok dengan pencarian.</td></tr>`;
+        return;
+      }
+
+      els.summaryTbody.innerHTML = filtered.map((p) => {
+        const isStamp = p.willStamp;
+        const badge = isStamp
+          ? `<button type="button" onclick="togglePageStamp(event, ${p.index})" title="Klik untuk ubah jadi SKIP" class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 hover:bg-rose-200 font-semibold transition">STAMP</button>`
+          : `<button type="button" onclick="togglePageStamp(event, ${p.index})" title="Klik untuk ubah jadi STAMP" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-700 font-medium transition">SKIP</button>`;
+        return `
+          <tr class="cursor-pointer hover:bg-rose-50/60 ${p.index === state.currentPage ? "bg-rose-50" : ""}" onclick="jumpToPage(${p.index})">
+            <td class="py-2 pr-3 font-medium">${p.index + 1}</td>
+            <td class="py-2 pr-3 font-medium">${p.orderNo}</td>
+            <td class="py-2 pr-3">${p.customer}</td>
+            <td class="py-2 pr-3">${p.salesman}</td>
+            <td class="py-2 pr-3">${badge}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.jumpToPage = (idx) => {
+      state.currentPage = idx;
+      renderSummaryTable();
+      renderCurrentPreview();
+    };
+
+    async function loadPdfFile(file) {
+      const buf = await file.arrayBuffer();
+      state.pdfBytes = new Uint8Array(buf);
+      state.pdfDocJs = await pdfjsLib.getDocument({ data: state.pdfBytes.slice() }).promise;
+
+      const numPages = state.pdfDocJs.numPages;
+      state.pages = [];
+
+      for (let i = 1; i <= numPages; i++) {
+        const page = await state.pdfDocJs.getPage(i);
+        const content = await page.getTextContent();
+        const text = content.items.map((item) => item.str).join(" ");
+        const meta = parsePageMeta(text, content.items);
+        state.pages.push({
+          index: i - 1,
+          text,
+          ...meta,
+          isLastInOrder: false,
+          willStamp: false,
+          manualOverride: null
+        });
+      }
+
+      state.currentPage = 0;
+      els.pdfInfo.textContent = `${file.name} (${numPages} halaman)`;
+      recomputeGroupingAndTargets();
+    }
+
+    async function renderCurrentPreview() {
+      if (!state.pdfDocJs || !state.pages.length) return;
+      const page = await state.pdfDocJs.getPage(state.currentPage + 1);
+      const viewport = page.getViewport({ scale: state.scale });
+
+      const canvas = els.previewCanvas;
+      const ctx = canvas.getContext("2d");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      const pageMeta = state.pages[state.currentPage];
+      const pageHeightPt = viewport.height / state.scale;
+      const rect = getStampRectForPage(pageMeta, pageHeightPt);
+
+      const drawX = rect.x * state.scale;
+      const drawY = (pageHeightPt - rect.y - rect.height) * state.scale;
+      const drawW = rect.width * state.scale;
+      const drawH = rect.height * state.scale;
+      const rotDeg = Number(els.rotateInput.value) || 0;
+
+      if (state.stampDataUrl) {
+        const img = new Image();
+        img.src = state.stampDataUrl;
+        await new Promise((r) => { img.onload = r; });
+        ctx.save();
+        ctx.globalAlpha = pageMeta.willStamp ? 0.92 : 0.25;
+        const cx = drawX + drawW / 2;
+        const cy = drawY + drawH / 2;
+        ctx.translate(cx, cy);
+        ctx.rotate((rotDeg * Math.PI) / 180);
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.strokeStyle = pageMeta.willStamp ? "#e11d48" : "#94a3b8";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+      }
+
+      els.pageIndicator.textContent = `${state.currentPage + 1} / ${state.pages.length}`;
+    }
+
+    async function exportStampedPdf() {
+      if (!state.pdfBytes || !state.stampPngBytes) return;
+      const { PDFDocument, degrees } = PDFLib;
+      const pdfDoc = await PDFDocument.load(state.pdfBytes);
+      const stampImg = await pdfDoc.embedPng(state.stampPngBytes);
+      const rotDeg = Number(els.rotateInput.value) || 0;
+      const rad = (rotDeg * Math.PI) / 180;
+
+      const pages = pdfDoc.getPages();
+      state.pages.forEach((meta, idx) => {
+        if (!meta.willStamp || !pages[idx]) return;
+        const rect = getStampRectForPage(meta, pages[idx].getHeight());
+
+        const cx = rect.x + rect.width / 2;
+        const cy = rect.y + rect.height / 2;
+        const halfW = rect.width / 2;
+        const halfH = rect.height / 2;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const drawX = cx - (halfW * cos - halfH * sin);
+        const drawY = cy - (halfW * sin + halfH * cos);
+
+        pages[idx].drawImage(stampImg, {
+          x: drawX,
+          y: drawY,
+          width: rect.width,
+          height: rect.height,
+          rotate: degrees(rotDeg),
+          opacity: 0.95
+        });
+      });
+
+      const outBytes = await pdfDoc.save();
+      const blob = new Blob([outBytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "surat_jalan_stamped_3_5cm.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function setRotation(deg) {
+      const clamped = Math.max(-180, Math.min(180, Math.round(Number(deg) || 0)));
+      els.rotateSlider.value = clamped;
+      els.rotateInput.value = clamped;
+      saveSettingsToStorage();
+      renderCurrentPreview();
+    }
+
+    // Event Listeners
+    els.pdfInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (file) await loadPdfFile(file);
+    });
+
+    ["dragenter", "dragover"].forEach((ev) => {
+      els.pdfDropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        els.pdfDropzone.classList.add("border-rose-500", "bg-rose-50/40");
+      });
+    });
+    ["dragleave", "drop"].forEach((ev) => {
+      els.pdfDropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        els.pdfDropzone.classList.remove("border-rose-500", "bg-rose-50/40");
+      });
+    });
+    els.pdfDropzone.addEventListener("drop", async (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file && (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"))) {
+        await loadPdfFile(file);
+      }
+    });
+
+    els.stampInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await processStampImage(reader.result, { persist: true });
+        renderCurrentPreview();
+        updateStatusBadge();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    els.resetStampBtn.addEventListener("click", async () => {
+      await processStampImage(createDefaultStampDataUrl(), { persist: false });
+      els.stampSaveStatus.textContent = "Memakai stempel default.";
+      renderCurrentPreview();
+      updateStatusBadge();
+    });
+
+    els.clearSavedStampBtn.addEventListener("click", async () => {
+      try { localStorage.removeItem(STORAGE_STAMP_KEY); } catch (_) {}
+      await processStampImage(createDefaultStampDataUrl(), { persist: false });
+      els.stampSaveStatus.textContent = "Stempel tersimpan dihapus, kembali ke default.";
+      renderCurrentPreview();
+      updateStatusBadge();
+    });
+
+    els.removeBgCheckbox.addEventListener("change", async () => {
+      saveSettingsToStorage();
+      await processStampImage(state.rawStampSource || createDefaultStampDataUrl());
+      renderCurrentPreview();
+    });
+
+    els.forceSquareCheckbox.addEventListener("change", () => {
+      saveSettingsToStorage();
+      renderCurrentPreview();
+    });
+
+    els.thresholdSlider.addEventListener("input", async () => {
+      els.thresholdVal.textContent = els.thresholdSlider.value;
+      saveSettingsToStorage();
+      await processStampImage(state.rawStampSource || createDefaultStampDataUrl());
+      renderCurrentPreview();
+    });
+
+    els.rotateSlider.addEventListener("input", (e) => setRotation(e.target.value));
+    els.rotateInput.addEventListener("input", (e) => setRotation(e.target.value));
+    document.querySelectorAll(".rotBtn").forEach((btn) => {
+      btn.addEventListener("click", () => setRotation(btn.dataset.rot));
+    });
+
+    els.moveUpBtn.addEventListener("click", () => nudgePosition(0, Number(els.stepSelect.value)));
+    els.moveDownBtn.addEventListener("click", () => nudgePosition(0, -Number(els.stepSelect.value)));
+    els.moveLeftBtn.addEventListener("click", () => nudgePosition(-Number(els.stepSelect.value), 0));
+    els.moveRightBtn.addEventListener("click", () => nudgePosition(Number(els.stepSelect.value), 0));
+    els.resetPosBtn.addEventListener("click", () => {
+      els.autoAnchorCheckbox.checked = false;
+      els.posXInput.value = 285;
+      els.posYInput.value = 95;
+      saveSettingsToStorage();
+      renderCurrentPreview();
+    });
+
+    document.querySelectorAll(".presetBtn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [x, y] = btn.dataset.preset.split(",").map(Number);
+        els.autoAnchorCheckbox.checked = false;
+        els.posXInput.value = x;
+        els.posYInput.value = y;
+        saveSettingsToStorage();
+        renderCurrentPreview();
+      });
+    });
+
+    [els.lastPageOnlyCheckbox, els.forceStampCheckbox].forEach((el) => {
+      el.addEventListener("change", () => {
+        saveSettingsToStorage();
+        recomputeGroupingAndTargets();
+      });
+    });
+
+    els.autoAnchorCheckbox.addEventListener("change", () => {
+      saveSettingsToStorage();
+      renderCurrentPreview();
+    });
+
+    [els.posXInput, els.posYInput, els.sizeCmInput].forEach((el) => {
+      el.addEventListener("input", () => {
+        saveSettingsToStorage();
+        renderCurrentPreview();
+      });
+    });
+
+    els.searchInput.addEventListener("input", renderSummaryTable);
+    els.clearSearchBtn.addEventListener("click", () => {
+      els.searchInput.value = "";
+      renderSummaryTable();
+    });
+
+    els.prevPageBtn.addEventListener("click", () => {
+      if (state.currentPage > 0) {
+        state.currentPage--;
+        renderSummaryTable();
+        renderCurrentPreview();
+      }
+    });
+
+    els.nextPageBtn.addEventListener("click", () => {
+      if (state.currentPage < state.pages.length - 1) {
+        state.currentPage++;
+        renderSummaryTable();
+        renderCurrentPreview();
+      }
+    });
+
+    els.previewCanvas.addEventListener("click", (e) => {
+      if (!state.pages.length) return;
+      els.autoAnchorCheckbox.checked = false;
+
+      const rect = els.previewCanvas.getBoundingClientRect();
+      const clickX = (e.clientX - rect.left) * (els.previewCanvas.width / rect.width);
+      const clickY = (e.clientY - rect.top) * (els.previewCanvas.height / rect.height);
+
+      const sizePt = (Number(els.sizeCmInput.value) || 3.5) * PT_PER_CM;
+      const pageHeightPt = els.previewCanvas.height / state.scale;
+
+      els.posXInput.value = Math.max(0, Math.round(clickX / state.scale - sizePt / 2));
+      els.posYInput.value = Math.max(0, Math.round(pageHeightPt - (clickY / state.scale + sizePt / 2)));
+      saveSettingsToStorage();
+      renderCurrentPreview();
+    });
+
+    els.downloadBtn.addEventListener("click", exportStampedPdf);
+
+    (async () => {
+      loadSettingsFromStorage();
+      let savedStamp = null;
+      try { savedStamp = localStorage.getItem(STORAGE_STAMP_KEY); } catch (_) {}
+      if (savedStamp) {
+        await processStampImage(savedStamp, { persist: false });
+        els.stampSaveStatus.textContent = "Memakai stempel tersimpan otomatis.";
+      } else {
+        await processStampImage(createDefaultStampDataUrl(), { persist: false });
+      }
+      updateStatusBadge();
+    })();
+  </script>
+</body>
+</html>
