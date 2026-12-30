@@ -7,6 +7,42 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style id="printPageStyle">
+    #printSheetContainer {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: 5.5in 8.5in;
+        margin: 2mm;
+      }
+      body > :not(#printSheetContainer) {
+        display: none !important;
+      }
+      #printSheetContainer {
+        display: block !important;
+        width: 100%;
+      }
+      .print-page {
+        page-break-after: always;
+        break-after: page;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        width: 100%;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .print-page img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
   <div class="max-w-6xl mx-auto p-4 md:p-6 space-y-5">
@@ -21,10 +57,14 @@
           <p class="text-xs text-slate-500">100% lokal di browser • Grouping per No Order • Stamp halaman terakhir dokumen</p>
         </div>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
         <span id="statusBadge" class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
           Menunggu PDF
         </span>
+        <button id="printBtn" type="button" disabled
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-rose-600 text-rose-700 bg-rose-50 hover:bg-rose-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed transition">
+          Print PDF
+        </button>
         <button id="downloadBtn" type="button" disabled
           class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition">
           Download PDF Hasil Stamp
@@ -111,9 +151,9 @@
           </div>
         </section>
 
-        <!-- 3. Aturan & Menu Posisi -->
+        <!-- 3. Aturan, Menu Posisi & Print Merge -->
         <section class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
-          <h2 class="font-semibold text-sm text-slate-900">3. Aturan &amp; Menu Posisi (pt)</h2>
+          <h2 class="font-semibold text-sm text-slate-900">3. Aturan, Posisi &amp; Print Merge</h2>
 
           <div class="space-y-2">
             <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
@@ -130,19 +170,54 @@
             </label>
           </div>
 
+          <div class="bg-rose-50/50 border border-rose-200/70 rounded-xl p-3 space-y-2.5">
+            <label class="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+              <input id="cropHalfLetterCheckbox" type="checkbox" checked class="rounded text-rose-600" />
+              Crop area kosong bawah (Half Letter 5.5×8.5 in)
+            </label>
+
+            <label class="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+              <input id="mergePairsCheckbox" type="checkbox" class="rounded text-rose-600" />
+              Gabung pasangan halaman (1-2, 3-4, 5-6...) jadi 1 page
+            </label>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-600">
+              <span>Mode Merge:</span>
+              <select id="mergeScopeSelect" class="border border-slate-300 rounded px-2 py-0.5 bg-white text-slate-700">
+                <option value="sequential">Berurutan Semua Hal (1-2, 3-4...)</option>
+                <option value="per-order">Per No Order</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-600">
+              <span>Layout Gabungan:</span>
+              <select id="mergeLayoutSelect" class="border border-slate-300 rounded px-2 py-0.5 bg-white text-slate-700">
+                <option value="horizontal">Kiri - Kanan (Landscape)</option>
+                <option value="vertical">Atas - Bawah</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-600">
+              <span>Ukuran Kertas Print:</span>
+              <select id="paperSizeSelect" class="border border-slate-300 rounded px-2 py-0.5 bg-white text-slate-700">
+                <option value="half-letter-portrait" selected>Half Letter Portrait (5.5×8.5 in)</option>
+                <option value="half-letter-landscape">Half Letter Landscape (8.5×5.5 in)</option>
+                <option value="auto">Auto (Ikut PDF)</option>
+                <option value="a4">A4</option>
+              </select>
+            </div>
+          </div>
+
           <div class="space-y-1.5 pt-2 border-t border-slate-100">
             <div class="text-[11px] font-medium text-slate-500">Preset Posisi Cepat</div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-preset="285,95"
-                class="presetBtn px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-rose-50 hover:border-rose-300">
+              <button type="button" data-preset="285,95" class="presetBtn px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-rose-50 hover:border-rose-300">
                 Nilai Faktur (Default)
               </button>
-              <button type="button" data-preset="285,75"
-                class="presetBtn px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-rose-50 hover:border-rose-300">
+              <button type="button" data-preset="285,75" class="presetBtn px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-rose-50 hover:border-rose-300">
                 Agak Bawah
               </button>
-              <button type="button" data-preset="360,85"
-                class="presetBtn px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-rose-50 hover:border-rose-300">
+              <button type="button" data-preset="360,85" class="presetBtn px-2.5 py-1 rounded-lg border border-slate-200 text-xs hover:bg-rose-50 hover:border-rose-300">
                 Kanan Bawah
               </button>
             </div>
@@ -210,17 +285,18 @@
           </div>
         </section>
 
-        <!-- Ringkasan: Page | No Order | Kepada Yth | Salesman | STATUS + Search -->
+        <!-- Ringkasan + Multi-Search No. SO -->
         <section class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 class="font-semibold text-sm text-slate-900">Ringkasan Dokumen</h2>
               <p class="text-[11px] text-slate-400">Klik baris untuk preview • Klik STATUS (STAMP/SKIP) untuk override manual</p>
             </div>
-            <div class="flex items-center gap-2">
-              <input id="searchInput" type="text" placeholder="Cari Page, No Order, Kepada Yth, Salesman, STATUS..."
-                class="w-64 max-w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-rose-500" />
-              <button id="clearSearchBtn" type="button" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg hover:bg-slate-50">
+            <div class="flex items-start gap-2 w-full sm:w-auto">
+              <textarea id="searchInput" rows="2"
+                placeholder="Paste banyak No. SO (1 per baris / koma / spasi) atau cari teks..."
+                class="w-full sm:w-80 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-rose-500 font-mono"></textarea>
+              <button id="clearSearchBtn" type="button" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg hover:bg-slate-50 shrink-0">
                 Clear
               </button>
             </div>
@@ -249,6 +325,9 @@
     </div>
   </div>
 
+  <!-- Wadah khusus cetak hasil preview -->
+  <div id="printSheetContainer"></div>
+
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -261,9 +340,11 @@
       pdfBytes: null,
       pdfDocJs: null,
       pages: [],
+      groups: [],
       currentPage: 0,
       rawStampSource: null,
       stampDataUrl: null,
+      stampImageEl: null,
       stampPngBytes: null,
       stampAspect: 1,
       scale: 1.25
@@ -287,6 +368,12 @@
       lastPageOnlyCheckbox: document.getElementById("lastPageOnlyCheckbox"),
       autoAnchorCheckbox: document.getElementById("autoAnchorCheckbox"),
       forceStampCheckbox: document.getElementById("forceStampCheckbox"),
+      cropHalfLetterCheckbox: document.getElementById("cropHalfLetterCheckbox"),
+      mergePairsCheckbox: document.getElementById("mergePairsCheckbox"),
+      mergeScopeSelect: document.getElementById("mergeScopeSelect"),
+      mergeLayoutSelect: document.getElementById("mergeLayoutSelect"),
+      paperSizeSelect: document.getElementById("paperSizeSelect"),
+      printPageStyle: document.getElementById("printPageStyle"),
       stepSelect: document.getElementById("stepSelect"),
       moveUpBtn: document.getElementById("moveUpBtn"),
       moveDownBtn: document.getElementById("moveDownBtn"),
@@ -304,39 +391,45 @@
       clearSearchBtn: document.getElementById("clearSearchBtn"),
       summaryTbody: document.getElementById("summaryTbody"),
       statusBadge: document.getElementById("statusBadge"),
-      downloadBtn: document.getElementById("downloadBtn")
+      printBtn: document.getElementById("printBtn"),
+      downloadBtn: document.getElementById("downloadBtn"),
+      printSheetContainer: document.getElementById("printSheetContainer")
     };
+
+    function applyPrintPageSize() {
+      const mode = els.paperSizeSelect.value;
+      let pageRule = "size: 5.5in 8.5in; margin: 2mm;";
+      if (mode === "half-letter-landscape") pageRule = "size: 8.5in 5.5in; margin: 2mm;";
+      if (mode === "auto") pageRule = "size: auto; margin: 3mm;";
+      if (mode === "a4") pageRule = "size: A4; margin: 4mm;";
+
+      els.printPageStyle.textContent = `
+        #printSheetContainer { display: none; }
+        @media print {
+          @page { ${pageRule} }
+          body > :not(#printSheetContainer) { display: none !important; }
+          #printSheetContainer { display: block !important; width: 100%; }
+          .print-page {
+            page-break-after: always; break-after: page;
+            display: flex; align-items: flex-start; justify-content: center; width: 100%;
+          }
+          .print-page:last-child { page-break-after: auto; break-after: auto; }
+          .print-page img { display: block; width: 100%; height: auto; }
+        }
+      `;
+    }
 
     function createDefaultStampDataUrl() {
       const c = document.createElement("canvas");
-      c.width = 400;
-      c.height = 400;
+      c.width = 400; c.height = 400;
       const ctx = c.getContext("2d");
-      ctx.strokeStyle = "#be123c";
-      ctx.fillStyle = "#be123c";
-      ctx.lineWidth = 14;
-
-      ctx.beginPath();
-      ctx.arc(200, 200, 178, 0, Math.PI * 2);
-      ctx.stroke();
-
+      ctx.strokeStyle = "#be123c"; ctx.fillStyle = "#be123c"; ctx.lineWidth = 14;
+      ctx.beginPath(); ctx.arc(200, 200, 178, 0, Math.PI * 2); ctx.stroke();
       ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(200, 200, 158, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(45, 162);
-      ctx.lineTo(355, 162);
-      ctx.moveTo(45, 238);
-      ctx.lineTo(355, 238);
-      ctx.stroke();
-
-      ctx.font = "bold 56px Arial, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
+      ctx.beginPath(); ctx.arc(200, 200, 158, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(45, 162); ctx.lineTo(355, 162); ctx.moveTo(45, 238); ctx.lineTo(355, 238); ctx.stroke();
+      ctx.font = "bold 56px Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText("TUNAI", 200, 202);
-
       ctx.font = "bold 22px Arial, sans-serif";
       ctx.fillText("PT. TIGARAKSA SATRIA", 200, 118);
       ctx.fillText("YOGYAKARTA", 200, 286);
@@ -345,18 +438,22 @@
 
     function saveSettingsToStorage() {
       try {
-        const payload = {
+        localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify({
           removeBg: els.removeBgCheckbox.checked,
           forceSquare: els.forceSquareCheckbox.checked,
           threshold: Number(els.thresholdSlider.value) || 215,
           rotate: Number(els.rotateInput.value) || 0,
           lastPageOnly: els.lastPageOnlyCheckbox.checked,
           autoAnchor: els.autoAnchorCheckbox.checked,
+          cropHalfLetter: els.cropHalfLetterCheckbox.checked,
+          mergePairs: els.mergePairsCheckbox.checked,
+          mergeScope: els.mergeScopeSelect.value,
+          mergeLayout: els.mergeLayoutSelect.value,
+          paperSize: els.paperSizeSelect.value,
           posX: Number(els.posXInput.value) || 285,
           posY: Number(els.posYInput.value) || 95,
           sizeCm: Number(els.sizeCmInput.value) || 3.5
-        };
-        localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(payload));
+        }));
       } catch (_) {}
     }
 
@@ -367,38 +464,33 @@
         const s = JSON.parse(raw);
         if (typeof s.removeBg === "boolean") els.removeBgCheckbox.checked = s.removeBg;
         if (typeof s.forceSquare === "boolean") els.forceSquareCheckbox.checked = s.forceSquare;
-        if (typeof s.threshold === "number") {
-          els.thresholdSlider.value = s.threshold;
-          els.thresholdVal.textContent = s.threshold;
-        }
-        if (typeof s.rotate === "number") {
-          els.rotateSlider.value = s.rotate;
-          els.rotateInput.value = s.rotate;
-        }
+        if (typeof s.threshold === "number") { els.thresholdSlider.value = s.threshold; els.thresholdVal.textContent = s.threshold; }
+        if (typeof s.rotate === "number") { els.rotateSlider.value = s.rotate; els.rotateInput.value = s.rotate; }
         if (typeof s.lastPageOnly === "boolean") els.lastPageOnlyCheckbox.checked = s.lastPageOnly;
         if (typeof s.autoAnchor === "boolean") els.autoAnchorCheckbox.checked = s.autoAnchor;
+        if (typeof s.cropHalfLetter === "boolean") els.cropHalfLetterCheckbox.checked = s.cropHalfLetter;
+        if (typeof s.mergePairs === "boolean") els.mergePairsCheckbox.checked = s.mergePairs;
+        if (s.mergeScope) els.mergeScopeSelect.value = s.mergeScope;
+        if (s.mergeLayout) els.mergeLayoutSelect.value = s.mergeLayout;
+        if (s.paperSize) els.paperSizeSelect.value = s.paperSize;
         if (typeof s.posX === "number") els.posXInput.value = s.posX;
         if (typeof s.posY === "number") els.posYInput.value = s.posY;
         if (typeof s.sizeCm === "number") els.sizeCmInput.value = s.sizeCm;
       } catch (_) {}
+      applyPrintPageSize();
     }
 
     async function processStampImage(srcDataUrl, { persist = false } = {}) {
       state.rawStampSource = srcDataUrl;
       const img = new Image();
-      await new Promise((res, rej) => {
-        img.onload = res;
-        img.onerror = rej;
-        img.src = srcDataUrl;
-      });
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = srcDataUrl; });
 
       const nw = img.naturalWidth || 400;
       const nh = img.naturalHeight || 400;
       state.stampAspect = nh / nw;
 
       const canvas = document.createElement("canvas");
-      canvas.width = nw;
-      canvas.height = nh;
+      canvas.width = nw; canvas.height = nh;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, nw, nh);
 
@@ -407,9 +499,7 @@
         const imgData = ctx.getImageData(0, 0, nw, nh);
         const d = imgData.data;
         for (let i = 0; i < d.length; i += 4) {
-          if (d[i] >= threshold && d[i + 1] >= threshold && d[i + 2] >= threshold) {
-            d[i + 3] = 0;
-          }
+          if (d[i] >= threshold && d[i + 1] >= threshold && d[i + 2] >= threshold) d[i + 3] = 0;
         }
         ctx.putImageData(imgData, 0, 0);
       }
@@ -418,8 +508,11 @@
       state.stampDataUrl = outUrl;
       els.stampPreviewImg.src = outUrl;
 
-      const base64 = outUrl.split(",")[1];
-      const bin = atob(base64);
+      const outImg = new Image();
+      await new Promise((res, rej) => { outImg.onload = res; outImg.onerror = rej; outImg.src = outUrl; });
+      state.stampImageEl = outImg;
+
+      const bin = atob(outUrl.split(",")[1]);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       state.stampPngBytes = bytes;
@@ -435,87 +528,61 @@
     }
 
     function parsePageMeta(text, textItems = []) {
+      const soMatch = text.match(/\bS\d{7,}\b/);
       const orderMatch = text.match(/No\s*Order\s*[:\s]*([A-Z0-9_-]+)/i);
-      const orderNo = orderMatch ? orderMatch[1].trim() : "-";
+      const orderNo = soMatch ? soMatch[0] : (orderMatch ? orderMatch[1].trim() : "-");
 
       const customerMatch = text.match(/Kepada\s*Yth\.?\s*[:\s]*([^\n\r]+?)(?=\s*(?:Page\s*\d|JL\.|Telp\.|NPWP\.|No\s*Shipment|$))/i);
-      const customer = customerMatch ? customerMatch[1].trim() : "-";
+      const customer = (customerMatch ? customerMatch[1].trim() : "-").replace(/^\.+$/, "-");
 
       const salesmanMatch = text.match(/Salesman\s*[:\s]*([^\n\r]+?)(?=\s*(?:No\s*Shipment|Tanggal\s*Order|Tipe\s*Pembayaran|PCODE|$))/i);
-      const salesman = salesmanMatch ? salesmanMatch[1].trim() : "-";
+      let salesman = salesmanMatch ? salesmanMatch[1].trim() : "-";
+      if (soMatch) salesman = salesman.replace(soMatch[0], "").replace(/\s{2,}/g, " ").trim() || "-";
 
-      const payMatch = text.match(/Tipe\s*Pembayaran\s*[:\s]*([^\n\r]+)/i);
-      const paymentType = payMatch ? payMatch[1].trim() : "-";
+      const paymentType = (text.match(/Tipe\s*Pembayaran\s*[:\s]*([^\n\r]+)/i) || [])[1]?.trim() || "-";
       const isTunai = /\btunai\b/i.test(paymentType) || /\btipe\s*pembayaran[^\n]*tunai/i.test(text);
-
       const hasTotalMarker = /NILAI\s*FAKTUR|TERBILANG|MENGETAHUI/i.test(text);
 
       let anchorPos = null;
       if (Array.isArray(textItems)) {
         const hit = textItems.find((it) => /NILAI\s*FAKTUR/i.test(it.str || ""));
-        if (hit && Array.isArray(hit.transform)) {
-          anchorPos = { x: hit.transform[4], y: hit.transform[5] };
-        }
+        if (hit && Array.isArray(hit.transform)) anchorPos = { x: hit.transform[4], y: hit.transform[5] };
       }
-
       return { orderNo, customer, salesman, paymentType, isTunai, hasTotalMarker, anchorPos };
     }
 
     function getStampRectForPage(meta, pageHeightPt) {
       const widthPt = (Number(els.sizeCmInput.value) || 3.5) * PT_PER_CM;
       const heightPt = els.forceSquareCheckbox.checked ? widthPt : widthPt * state.stampAspect;
-
       let x = Number(els.posXInput.value) || 0;
       let y = Number(els.posYInput.value) || 0;
-
       if (els.autoAnchorCheckbox.checked && meta?.anchorPos) {
         x = Math.max(0, Math.round(meta.anchorPos.x + 25));
         y = Math.max(0, Math.round(meta.anchorPos.y - heightPt * 0.58));
       }
-
       return { x, y, width: widthPt, height: heightPt, pageHeightPt };
-    }
-
-    function nudgePosition(dx, dy) {
-      els.autoAnchorCheckbox.checked = false;
-      els.posXInput.value = Math.max(0, Math.round((Number(els.posXInput.value) || 0) + dx));
-      els.posYInput.value = Math.max(0, Math.round((Number(els.posYInput.value) || 0) + dy));
-      saveSettingsToStorage();
-      renderCurrentPreview();
     }
 
     function recomputeGroupingAndTargets() {
       if (!state.pages.length) return;
-
       const groups = [];
-      let currentGroup = null;
-
+      let current = null;
       for (const p of state.pages) {
         const key = p.orderNo !== "-" ? p.orderNo : `__page_${p.index}`;
-        if (!currentGroup || currentGroup.key !== key) {
-          currentGroup = { key, items: [] };
-          groups.push(currentGroup);
-        }
-        currentGroup.items.push(p);
+        if (!current || current.key !== key) { current = { key, items: [] }; groups.push(current); }
+        current.items.push(p);
       }
+      state.groups = groups;
 
       const lastPageOnly = els.lastPageOnlyCheckbox.checked;
       const forceStamp = els.forceStampCheckbox.checked;
-
-      for (const p of state.pages) {
-        p.isLastInOrder = false;
-        p.willStamp = false;
-      }
+      for (const p of state.pages) { p.isLastInOrder = false; p.willStamp = false; }
 
       for (const g of groups) {
         const groupIsTunai = g.items.some((x) => x.isTunai);
         const markerCandidates = g.items.filter((x) => x.hasTotalMarker);
-        const targetPage = markerCandidates.length
-          ? markerCandidates[markerCandidates.length - 1]
-          : g.items[g.items.length - 1];
-
+        const targetPage = markerCandidates.length ? markerCandidates[markerCandidates.length - 1] : g.items[g.items.length - 1];
         targetPage.isLastInOrder = true;
-
         for (const p of g.items) {
           const autoWillStamp = (forceStamp || groupIsTunai) && (!lastPageOnly || p.isLastInOrder);
           p.willStamp = p.manualOverride !== null ? p.manualOverride : autoWillStamp;
@@ -544,10 +611,20 @@
       if (!total) {
         els.statusBadge.textContent = "Menunggu PDF";
         els.downloadBtn.disabled = true;
+        els.printBtn.disabled = true;
         return;
       }
       els.statusBadge.textContent = `Siap (${total} Hal • ${stamped} Stamp)`;
-      els.downloadBtn.disabled = stamped === 0 || !state.stampPngBytes;
+      const ready = stamped > 0 && !!state.stampPngBytes;
+      els.downloadBtn.disabled = !ready;
+      els.printBtn.disabled = !ready;
+    }
+
+    function getSearchTokens() {
+      return (els.searchInput.value || "")
+        .split(/[\r\n,;\s]+/)
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean);
     }
 
     function renderSummaryTable() {
@@ -555,35 +632,31 @@
         els.summaryTbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada data dokumen.</td></tr>`;
         return;
       }
-
-      const q = (els.searchInput.value || "").trim().toLowerCase();
+      const tokens = getSearchTokens();
       const filtered = state.pages.filter((p) => {
-        if (!q) return true;
-        const pageStr = String(p.index + 1);
-        const statusStr = p.willStamp ? "stamp" : "skip";
-        return (
-          pageStr.includes(q) ||
-          p.orderNo.toLowerCase().includes(q) ||
-          p.customer.toLowerCase().includes(q) ||
-          p.salesman.toLowerCase().includes(q) ||
-          statusStr.includes(q)
-        );
+        if (!tokens.length) return true;
+        const haystack = [
+          String(p.index + 1),
+          p.orderNo,
+          p.customer,
+          p.salesman,
+          p.text,
+          p.willStamp ? "stamp" : "skip"
+        ].join(" ").toLowerCase();
+        return tokens.some((tok) => haystack.includes(tok));
       });
-
       if (!filtered.length) {
-        els.summaryTbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Tidak ada data yang cocok dengan pencarian.</td></tr>`;
+        els.summaryTbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Tidak ada data yang cocok.</td></tr>`;
         return;
       }
-
       els.summaryTbody.innerHTML = filtered.map((p) => {
-        const isStamp = p.willStamp;
-        const badge = isStamp
-          ? `<button type="button" onclick="togglePageStamp(event, ${p.index})" title="Klik untuk ubah jadi SKIP" class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 hover:bg-rose-200 font-semibold transition">STAMP</button>`
-          : `<button type="button" onclick="togglePageStamp(event, ${p.index})" title="Klik untuk ubah jadi STAMP" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-700 font-medium transition">SKIP</button>`;
+        const badge = p.willStamp
+          ? `<button type="button" onclick="togglePageStamp(event, ${p.index})" class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 hover:bg-rose-200 font-semibold">STAMP</button>`
+          : `<button type="button" onclick="togglePageStamp(event, ${p.index})" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-700 font-medium">SKIP</button>`;
         return `
           <tr class="cursor-pointer hover:bg-rose-50/60 ${p.index === state.currentPage ? "bg-rose-50" : ""}" onclick="jumpToPage(${p.index})">
             <td class="py-2 pr-3 font-medium">${p.index + 1}</td>
-            <td class="py-2 pr-3 font-medium">${p.orderNo}</td>
+            <td class="py-2 pr-3 font-medium font-mono">${p.orderNo}</td>
             <td class="py-2 pr-3">${p.customer}</td>
             <td class="py-2 pr-3">${p.salesman}</td>
             <td class="py-2 pr-3">${badge}</td>
@@ -592,290 +665,309 @@
       }).join("");
     }
 
-    window.jumpToPage = (idx) => {
-      state.currentPage = idx;
-      renderSummaryTable();
-      renderCurrentPreview();
-    };
+    window.jumpToPage = (idx) => { state.currentPage = idx; renderSummaryTable(); renderCurrentPreview(); };
 
     async function loadPdfFile(file) {
       const buf = await file.arrayBuffer();
       state.pdfBytes = new Uint8Array(buf);
       state.pdfDocJs = await pdfjsLib.getDocument({ data: state.pdfBytes.slice() }).promise;
-
       const numPages = state.pdfDocJs.numPages;
       state.pages = [];
-
       for (let i = 1; i <= numPages; i++) {
         const page = await state.pdfDocJs.getPage(i);
         const content = await page.getTextContent();
         const text = content.items.map((item) => item.str).join(" ");
         const meta = parsePageMeta(text, content.items);
-        state.pages.push({
-          index: i - 1,
-          text,
-          ...meta,
-          isLastInOrder: false,
-          willStamp: false,
-          manualOverride: null
-        });
+        state.pages.push({ index: i - 1, text, ...meta, isLastInOrder: false, willStamp: false, manualOverride: null });
       }
-
       state.currentPage = 0;
       els.pdfInfo.textContent = `${file.name} (${numPages} halaman)`;
       recomputeGroupingAndTargets();
     }
 
-    async function renderCurrentPreview() {
-      if (!state.pdfDocJs || !state.pages.length) return;
-      const page = await state.pdfDocJs.getPage(state.currentPage + 1);
-      const viewport = page.getViewport({ scale: state.scale });
-
-      const canvas = els.previewCanvas;
+    function cropBlankBottom(canvas, paddingPx = 14) {
       const ctx = canvas.getContext("2d");
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
+      const { width, height } = canvas;
+      const data = ctx.getImageData(0, 0, width, height).data;
+      let lastNonWhiteY = Math.floor(height * 0.45);
 
+      for (let y = height - 1; y >= 0; y--) {
+        const rowOffset = y * width * 4;
+        for (let x = 0; x < width; x += 2) {
+          const i = rowOffset + x * 4;
+          if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) {
+            lastNonWhiteY = y;
+            y = -1;
+            break;
+          }
+        }
+      }
+
+      const targetH = Math.min(height, Math.max(100, lastNonWhiteY + paddingPx));
+      if (targetH >= height - 6) return canvas;
+
+      const cropped = document.createElement("canvas");
+      cropped.width = width;
+      cropped.height = targetH;
+      cropped.getContext("2d").drawImage(canvas, 0, 0, width, targetH, 0, 0, width, targetH);
+      return cropped;
+    }
+
+    async function renderPageToCanvas(pageIndex, renderScale = 1.5, showGhostStamp = false, applyCrop = false) {
+      const page = await state.pdfDocJs.getPage(pageIndex + 1);
+      const viewport = page.getViewport({ scale: renderScale });
+      let canvas = document.createElement("canvas");
+      canvas.width = viewport.width; canvas.height = viewport.height;
+      const ctx = canvas.getContext("2d");
       await page.render({ canvasContext: ctx, viewport }).promise;
 
-      const pageMeta = state.pages[state.currentPage];
-      const pageHeightPt = viewport.height / state.scale;
+      const pageMeta = state.pages[pageIndex];
+      const pageHeightPt = viewport.height / renderScale;
       const rect = getStampRectForPage(pageMeta, pageHeightPt);
-
-      const drawX = rect.x * state.scale;
-      const drawY = (pageHeightPt - rect.y - rect.height) * state.scale;
-      const drawW = rect.width * state.scale;
-      const drawH = rect.height * state.scale;
+      const drawX = rect.x * renderScale;
+      const drawY = (pageHeightPt - rect.y - rect.height) * renderScale;
+      const drawW = rect.width * renderScale;
+      const drawH = rect.height * renderScale;
       const rotDeg = Number(els.rotateInput.value) || 0;
 
-      if (state.stampDataUrl) {
-        const img = new Image();
-        img.src = state.stampDataUrl;
-        await new Promise((r) => { img.onload = r; });
+      if (state.stampImageEl && (pageMeta.willStamp || showGhostStamp)) {
         ctx.save();
-        ctx.globalAlpha = pageMeta.willStamp ? 0.92 : 0.25;
-        const cx = drawX + drawW / 2;
-        const cy = drawY + drawH / 2;
-        ctx.translate(cx, cy);
+        ctx.globalAlpha = pageMeta.willStamp ? 0.92 : 0.22;
+        ctx.translate(drawX + drawW / 2, drawY + drawH / 2);
         ctx.rotate((rotDeg * Math.PI) / 180);
-        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
-        ctx.strokeStyle = pageMeta.willStamp ? "#e11d48" : "#94a3b8";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(-drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.drawImage(state.stampImageEl, -drawW / 2, -drawH / 2, drawW, drawH);
+        if (showGhostStamp) {
+          ctx.strokeStyle = pageMeta.willStamp ? "#e11d48" : "#94a3b8";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-drawW / 2, -drawH / 2, drawW, drawH);
+        }
         ctx.restore();
       }
 
+      if (applyCrop && els.cropHalfLetterCheckbox.checked) {
+        canvas = cropBlankBottom(canvas, 16);
+      }
+
+      const widthPt = canvas.width / renderScale;
+      const heightPt = canvas.height / renderScale;
+      return { canvas, widthPt, heightPt };
+    }
+
+    async function renderCurrentPreview() {
+      if (!state.pdfDocJs || !state.pages.length) return;
+      const { canvas } = await renderPageToCanvas(state.currentPage, state.scale, true, false);
+      const target = els.previewCanvas;
+      target.width = canvas.width; target.height = canvas.height;
+      target.getContext("2d").drawImage(canvas, 0, 0);
       els.pageIndicator.textContent = `${state.currentPage + 1} / ${state.pages.length}`;
+    }
+
+    function combinePairCanvas(r1, r2, layout) {
+      const c = document.createElement("canvas");
+      const ctx = c.getContext("2d");
+      if (layout === "vertical") {
+        c.width = Math.max(r1.canvas.width, r2.canvas.width);
+        c.height = r1.canvas.height + r2.canvas.height;
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(r1.canvas, 0, 0);
+        ctx.drawImage(r2.canvas, 0, r1.canvas.height);
+      } else {
+        c.width = r1.canvas.width + r2.canvas.width;
+        c.height = Math.max(r1.canvas.height, r2.canvas.height);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(r1.canvas, 0, 0);
+        ctx.drawImage(r2.canvas, r1.canvas.width, 0);
+      }
+      return c;
+    }
+
+    async function buildSheetCanvases(renderScale = 1.6) {
+      const sheets = [];
+      const mergePairs = els.mergePairsCheckbox.checked;
+      const scope = els.mergeScopeSelect.value;
+      const layout = els.mergeLayoutSelect.value;
+      const applyCrop = true;
+
+      if (!mergePairs) {
+        for (let i = 0; i < state.pages.length; i++) {
+          const r = await renderPageToCanvas(i, renderScale, false, applyCrop);
+          sheets.push({ canvas: r.canvas, widthPt: r.widthPt, heightPt: r.heightPt });
+        }
+        return sheets;
+      }
+
+      if (scope === "sequential") {
+        for (let i = 0; i < state.pages.length; i += 2) {
+          const r1 = await renderPageToCanvas(i, renderScale, false, applyCrop);
+          if (i + 1 < state.pages.length) {
+            const r2 = await renderPageToCanvas(i + 1, renderScale, false, applyCrop);
+            const merged = combinePairCanvas(r1, r2, layout);
+            sheets.push({ canvas: merged, widthPt: merged.width / renderScale, heightPt: merged.height / renderScale });
+          } else {
+            sheets.push({ canvas: r1.canvas, widthPt: r1.widthPt, heightPt: r1.heightPt });
+          }
+        }
+        return sheets;
+      }
+
+      // per-order
+      for (const g of state.groups) {
+        const items = g.items;
+        for (let k = 0; k < items.length; k += 2) {
+          const r1 = await renderPageToCanvas(items[k].index, renderScale, false, applyCrop);
+          if (k + 1 < items.length) {
+            const r2 = await renderPageToCanvas(items[k + 1].index, renderScale, false, applyCrop);
+            const merged = combinePairCanvas(r1, r2, layout);
+            sheets.push({ canvas: merged, widthPt: merged.width / renderScale, heightPt: merged.height / renderScale });
+          } else {
+            sheets.push({ canvas: r1.canvas, widthPt: r1.widthPt, heightPt: r1.heightPt });
+          }
+        }
+      }
+      return sheets;
     }
 
     async function exportStampedPdf() {
       if (!state.pdfBytes || !state.stampPngBytes) return;
-      const { PDFDocument, degrees } = PDFLib;
-      const pdfDoc = await PDFDocument.load(state.pdfBytes);
-      const stampImg = await pdfDoc.embedPng(state.stampPngBytes);
-      const rotDeg = Number(els.rotateInput.value) || 0;
-      const rad = (rotDeg * Math.PI) / 180;
+      const orig = els.downloadBtn.textContent;
+      els.downloadBtn.disabled = true; els.downloadBtn.textContent = "Membuat PDF...";
+      try {
+        const sheets = await buildSheetCanvases(1.6);
+        const { PDFDocument } = PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        for (const s of sheets) {
+          const dataUrl = s.canvas.toDataURL("image/jpeg", 0.92);
+          const bin = atob(dataUrl.split(",")[1]);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const img = await pdfDoc.embedJpg(bytes);
+          const page = pdfDoc.addPage([s.widthPt, s.heightPt]);
+          page.drawImage(img, { x: 0, y: 0, width: s.widthPt, height: s.heightPt });
+        }
+        const outBytes = await pdfDoc.save();
+        const blob = new Blob([outBytes], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = els.mergePairsCheckbox.checked ? "surat_jalan_merged_3_5cm.pdf" : "surat_jalan_stamped_3_5cm.pdf";
+        a.click();
+        URL.revokeObjectURL(url);
+      } finally {
+        els.downloadBtn.textContent = orig;
+        updateStatusBadge();
+      }
+    }
 
-      const pages = pdfDoc.getPages();
-      state.pages.forEach((meta, idx) => {
-        if (!meta.willStamp || !pages[idx]) return;
-        const rect = getStampRectForPage(meta, pages[idx].getHeight());
-
-        const cx = rect.x + rect.width / 2;
-        const cy = rect.y + rect.height / 2;
-        const halfW = rect.width / 2;
-        const halfH = rect.height / 2;
-        const cos = Math.cos(rad);
-        const sin = Math.sin(rad);
-        const drawX = cx - (halfW * cos - halfH * sin);
-        const drawY = cy - (halfW * sin + halfH * cos);
-
-        pages[idx].drawImage(stampImg, {
-          x: drawX,
-          y: drawY,
-          width: rect.width,
-          height: rect.height,
-          rotate: degrees(rotDeg),
-          opacity: 0.95
-        });
-      });
-
-      const outBytes = await pdfDoc.save();
-      const blob = new Blob([outBytes], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "surat_jalan_stamped_3_5cm.pdf";
-      a.click();
-      URL.revokeObjectURL(url);
+    async function printStampedPdf() {
+      if (!state.pdfBytes || !state.stampPngBytes) return;
+      const orig = els.printBtn.textContent;
+      els.printBtn.disabled = true; els.printBtn.textContent = "Menyiapkan Print...";
+      try {
+        applyPrintPageSize();
+        const sheets = await buildSheetCanvases(1.6);
+        els.printSheetContainer.innerHTML = "";
+        for (const s of sheets) {
+          const div = document.createElement("div");
+          div.className = "print-page";
+          const img = document.createElement("img");
+          img.src = s.canvas.toDataURL("image/jpeg", 0.92);
+          div.appendChild(img);
+          els.printSheetContainer.appendChild(div);
+        }
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        window.print();
+      } finally {
+        els.printBtn.textContent = orig;
+        updateStatusBadge();
+      }
     }
 
     function setRotation(deg) {
       const clamped = Math.max(-180, Math.min(180, Math.round(Number(deg) || 0)));
-      els.rotateSlider.value = clamped;
-      els.rotateInput.value = clamped;
-      saveSettingsToStorage();
-      renderCurrentPreview();
+      els.rotateSlider.value = clamped; els.rotateInput.value = clamped;
+      saveSettingsToStorage(); renderCurrentPreview();
+    }
+
+    function nudgePosition(dx, dy) {
+      els.autoAnchorCheckbox.checked = false;
+      els.posXInput.value = Math.max(0, Math.round((Number(els.posXInput.value) || 0) + dx));
+      els.posYInput.value = Math.max(0, Math.round((Number(els.posYInput.value) || 0) + dy));
+      saveSettingsToStorage(); renderCurrentPreview();
     }
 
     // Event Listeners
-    els.pdfInput.addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (file) await loadPdfFile(file);
-    });
-
-    ["dragenter", "dragover"].forEach((ev) => {
-      els.pdfDropzone.addEventListener(ev, (e) => {
-        e.preventDefault();
-        els.pdfDropzone.classList.add("border-rose-500", "bg-rose-50/40");
-      });
-    });
-    ["dragleave", "drop"].forEach((ev) => {
-      els.pdfDropzone.addEventListener(ev, (e) => {
-        e.preventDefault();
-        els.pdfDropzone.classList.remove("border-rose-500", "bg-rose-50/40");
-      });
-    });
+    els.pdfInput.addEventListener("change", async (e) => { const f = e.target.files?.[0]; if (f) await loadPdfFile(f); });
+    ["dragenter", "dragover"].forEach((ev) => els.pdfDropzone.addEventListener(ev, (e) => { e.preventDefault(); els.pdfDropzone.classList.add("border-rose-500", "bg-rose-50/40"); }));
+    ["dragleave", "drop"].forEach((ev) => els.pdfDropzone.addEventListener(ev, (e) => { e.preventDefault(); els.pdfDropzone.classList.remove("border-rose-500", "bg-rose-50/40"); }));
     els.pdfDropzone.addEventListener("drop", async (e) => {
-      const file = e.dataTransfer?.files?.[0];
-      if (file && (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"))) {
-        await loadPdfFile(file);
-      }
+      const f = e.dataTransfer?.files?.[0];
+      if (f && (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"))) await loadPdfFile(f);
     });
 
     els.stampInput.addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+      const f = e.target.files?.[0]; if (!f) return;
       const reader = new FileReader();
-      reader.onload = async () => {
-        await processStampImage(reader.result, { persist: true });
-        renderCurrentPreview();
-        updateStatusBadge();
-      };
-      reader.readAsDataURL(file);
+      reader.onload = async () => { await processStampImage(reader.result, { persist: true }); renderCurrentPreview(); updateStatusBadge(); };
+      reader.readAsDataURL(f);
     });
 
     els.resetStampBtn.addEventListener("click", async () => {
       await processStampImage(createDefaultStampDataUrl(), { persist: false });
       els.stampSaveStatus.textContent = "Memakai stempel default.";
-      renderCurrentPreview();
-      updateStatusBadge();
+      renderCurrentPreview(); updateStatusBadge();
     });
 
     els.clearSavedStampBtn.addEventListener("click", async () => {
       try { localStorage.removeItem(STORAGE_STAMP_KEY); } catch (_) {}
       await processStampImage(createDefaultStampDataUrl(), { persist: false });
       els.stampSaveStatus.textContent = "Stempel tersimpan dihapus, kembali ke default.";
-      renderCurrentPreview();
-      updateStatusBadge();
+      renderCurrentPreview(); updateStatusBadge();
     });
 
-    els.removeBgCheckbox.addEventListener("change", async () => {
-      saveSettingsToStorage();
-      await processStampImage(state.rawStampSource || createDefaultStampDataUrl());
-      renderCurrentPreview();
-    });
-
-    els.forceSquareCheckbox.addEventListener("change", () => {
-      saveSettingsToStorage();
-      renderCurrentPreview();
-    });
-
-    els.thresholdSlider.addEventListener("input", async () => {
-      els.thresholdVal.textContent = els.thresholdSlider.value;
-      saveSettingsToStorage();
-      await processStampImage(state.rawStampSource || createDefaultStampDataUrl());
-      renderCurrentPreview();
-    });
-
+    els.removeBgCheckbox.addEventListener("change", async () => { saveSettingsToStorage(); await processStampImage(state.rawStampSource || createDefaultStampDataUrl()); renderCurrentPreview(); });
+    els.forceSquareCheckbox.addEventListener("change", () => { saveSettingsToStorage(); renderCurrentPreview(); });
+    els.thresholdSlider.addEventListener("input", async () => { els.thresholdVal.textContent = els.thresholdSlider.value; saveSettingsToStorage(); await processStampImage(state.rawStampSource || createDefaultStampDataUrl()); renderCurrentPreview(); });
     els.rotateSlider.addEventListener("input", (e) => setRotation(e.target.value));
     els.rotateInput.addEventListener("input", (e) => setRotation(e.target.value));
-    document.querySelectorAll(".rotBtn").forEach((btn) => {
-      btn.addEventListener("click", () => setRotation(btn.dataset.rot));
-    });
+    document.querySelectorAll(".rotBtn").forEach((btn) => btn.addEventListener("click", () => setRotation(btn.dataset.rot)));
+
+    els.cropHalfLetterCheckbox.addEventListener("change", saveSettingsToStorage);
+    els.mergePairsCheckbox.addEventListener("change", saveSettingsToStorage);
+    els.mergeScopeSelect.addEventListener("change", saveSettingsToStorage);
+    els.mergeLayoutSelect.addEventListener("change", saveSettingsToStorage);
+    els.paperSizeSelect.addEventListener("change", () => { applyPrintPageSize(); saveSettingsToStorage(); });
 
     els.moveUpBtn.addEventListener("click", () => nudgePosition(0, Number(els.stepSelect.value)));
     els.moveDownBtn.addEventListener("click", () => nudgePosition(0, -Number(els.stepSelect.value)));
     els.moveLeftBtn.addEventListener("click", () => nudgePosition(-Number(els.stepSelect.value), 0));
     els.moveRightBtn.addEventListener("click", () => nudgePosition(Number(els.stepSelect.value), 0));
-    els.resetPosBtn.addEventListener("click", () => {
-      els.autoAnchorCheckbox.checked = false;
-      els.posXInput.value = 285;
-      els.posYInput.value = 95;
-      saveSettingsToStorage();
-      renderCurrentPreview();
-    });
+    els.resetPosBtn.addEventListener("click", () => { els.autoAnchorCheckbox.checked = false; els.posXInput.value = 285; els.posYInput.value = 95; saveSettingsToStorage(); renderCurrentPreview(); });
+    document.querySelectorAll(".presetBtn").forEach((btn) => btn.addEventListener("click", () => { const [x, y] = btn.dataset.preset.split(",").map(Number); els.autoAnchorCheckbox.checked = false; els.posXInput.value = x; els.posYInput.value = y; saveSettingsToStorage(); renderCurrentPreview(); }));
 
-    document.querySelectorAll(".presetBtn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [x, y] = btn.dataset.preset.split(",").map(Number);
-        els.autoAnchorCheckbox.checked = false;
-        els.posXInput.value = x;
-        els.posYInput.value = y;
-        saveSettingsToStorage();
-        renderCurrentPreview();
-      });
-    });
-
-    [els.lastPageOnlyCheckbox, els.forceStampCheckbox].forEach((el) => {
-      el.addEventListener("change", () => {
-        saveSettingsToStorage();
-        recomputeGroupingAndTargets();
-      });
-    });
-
-    els.autoAnchorCheckbox.addEventListener("change", () => {
-      saveSettingsToStorage();
-      renderCurrentPreview();
-    });
-
-    [els.posXInput, els.posYInput, els.sizeCmInput].forEach((el) => {
-      el.addEventListener("input", () => {
-        saveSettingsToStorage();
-        renderCurrentPreview();
-      });
-    });
+    [els.lastPageOnlyCheckbox, els.forceStampCheckbox].forEach((el) => el.addEventListener("change", () => { saveSettingsToStorage(); recomputeGroupingAndTargets(); }));
+    els.autoAnchorCheckbox.addEventListener("change", () => { saveSettingsToStorage(); renderCurrentPreview(); });
+    [els.posXInput, els.posYInput, els.sizeCmInput].forEach((el) => el.addEventListener("input", () => { saveSettingsToStorage(); renderCurrentPreview(); }));
 
     els.searchInput.addEventListener("input", renderSummaryTable);
-    els.clearSearchBtn.addEventListener("click", () => {
-      els.searchInput.value = "";
-      renderSummaryTable();
-    });
-
-    els.prevPageBtn.addEventListener("click", () => {
-      if (state.currentPage > 0) {
-        state.currentPage--;
-        renderSummaryTable();
-        renderCurrentPreview();
-      }
-    });
-
-    els.nextPageBtn.addEventListener("click", () => {
-      if (state.currentPage < state.pages.length - 1) {
-        state.currentPage++;
-        renderSummaryTable();
-        renderCurrentPreview();
-      }
-    });
+    els.clearSearchBtn.addEventListener("click", () => { els.searchInput.value = ""; renderSummaryTable(); });
+    els.prevPageBtn.addEventListener("click", () => { if (state.currentPage > 0) { state.currentPage--; renderSummaryTable(); renderCurrentPreview(); } });
+    els.nextPageBtn.addEventListener("click", () => { if (state.currentPage < state.pages.length - 1) { state.currentPage++; renderSummaryTable(); renderCurrentPreview(); } });
 
     els.previewCanvas.addEventListener("click", (e) => {
       if (!state.pages.length) return;
       els.autoAnchorCheckbox.checked = false;
-
       const rect = els.previewCanvas.getBoundingClientRect();
       const clickX = (e.clientX - rect.left) * (els.previewCanvas.width / rect.width);
       const clickY = (e.clientY - rect.top) * (els.previewCanvas.height / rect.height);
-
       const sizePt = (Number(els.sizeCmInput.value) || 3.5) * PT_PER_CM;
       const pageHeightPt = els.previewCanvas.height / state.scale;
-
       els.posXInput.value = Math.max(0, Math.round(clickX / state.scale - sizePt / 2));
       els.posYInput.value = Math.max(0, Math.round(pageHeightPt - (clickY / state.scale + sizePt / 2)));
-      saveSettingsToStorage();
-      renderCurrentPreview();
+      saveSettingsToStorage(); renderCurrentPreview();
     });
 
     els.downloadBtn.addEventListener("click", exportStampedPdf);
+    els.printBtn.addEventListener("click", printStampedPdf);
 
     (async () => {
       loadSettingsFromStorage();
